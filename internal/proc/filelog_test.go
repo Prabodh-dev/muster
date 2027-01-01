@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -206,5 +207,49 @@ func TestLogFileNotesShutdown(t *testing.T) {
 	s.Shutdown()
 	if got := readLog(t, dir, "svc"); !strings.Contains(got, "] stopped (muster exiting)\n") {
 		t.Errorf("shutdown should be recorded:\n%s", got)
+	}
+}
+
+func TestFileLogPermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not enforce Unix permission bits")
+	}
+
+	dir := filepath.Join(t.TempDir(), "logs")
+	open := func() {
+		t.Helper()
+		log, err := openFileLog(dir, "api")
+		if err != nil {
+			t.Fatal(err)
+		}
+		log.close()
+	}
+	mode := func(path string) os.FileMode {
+		t.Helper()
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return info.Mode().Perm()
+	}
+
+	open()
+	path := filepath.Join(dir, "api.log")
+	for _, name := range []string{dir, path} {
+		if got := mode(name); got&0o077 != 0 {
+			t.Errorf("%s has group or other permissions: %04o", name, got)
+		}
+	}
+
+	// Reopening must respect permissions selected by the user.
+	if err := os.Chmod(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	open()
+	if mode(dir) != 0o750 || mode(path) != 0o640 {
+		t.Error("reopening changed existing log permissions")
 	}
 }

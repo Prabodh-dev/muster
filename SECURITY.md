@@ -63,9 +63,10 @@ These are current behaviours, listed so you can make informed choices.
   plus whatever `env:` adds. Secrets in your shell environment are visible to
   every process in the config.
 - **Log files.** With `logs.enabled: true`, everything a process prints is
-  written to disk in plain text, including any secrets it prints. Files are
-  created with mode `0644` in a directory created with mode `0755`, so on a
-  shared machine other users may be able to read them. Keep the log directory
+  written to disk in plain text, including any secrets it prints. On Unix,
+  muster requests `0600` for new files and `0700` for new directories.
+  Existing permissions stay unchanged. Check older logs and restrict access
+  where needed. On Windows, review the directory ACL. Keep the log directory
   somewhere private, add it to `.gitignore` (the default `.muster/` is
   already ignored by this repository's own `.gitignore`), and do not commit
   it. Logs are off by default.

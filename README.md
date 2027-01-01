@@ -373,6 +373,10 @@ you read after a crash or after output has scrolled out of the buffer.
 - muster adds its own timestamped entries for starts, exits, restarts and
   shutdown, such as `[muster 2026-10-20T10:15:02Z] exited with code 1;
   restart 1/5 in 1s`, so you can see where each run begins and ends.
+- On Unix, new log directories use mode `0700` and new files use `0600`.
+  Your umask may restrict these further. Existing permissions stay unchanged,
+  so review older logs if they contain sensitive output. On Windows, use the
+  directory's access controls to restrict access.
 - Files are appended to across runs and are never rotated or truncated by
   muster. Delete them when you want a clean slate. `.muster/` is a sensible
   entry for your `.gitignore`.
